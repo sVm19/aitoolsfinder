@@ -3,7 +3,7 @@
 from datetime import datetime
 import uuid
 from typing import Optional, List, Dict, Union
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class SubmissionCreate(BaseModel):
@@ -113,8 +113,7 @@ class SubmissionRead(BaseModel):
     status: str
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class SubmissionListItem(BaseModel):
@@ -128,8 +127,7 @@ class SubmissionListItem(BaseModel):
     status: str
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class UserSubmissionTag(BaseModel):
@@ -159,8 +157,7 @@ class UserSubmissionDetail(BaseModel):
     created_at: datetime
     updated_at: Optional[datetime] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class AffiliateLinkCreate(BaseModel):
@@ -185,8 +182,7 @@ class AffiliateLinkRead(BaseModel):
     is_approved: bool
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class OutboundClickCreate(BaseModel):
@@ -201,8 +197,7 @@ class OutboundClickRead(BaseModel):
     click_id: str
     redirect_url: str
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class PaymentEventCreate(BaseModel):
@@ -236,8 +231,7 @@ class PaymentEventRead(BaseModel):
     updated_at: datetime
     metadata: Optional[Dict] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class SubscriptionRead(BaseModel):
@@ -254,5 +248,4 @@ class SubscriptionRead(BaseModel):
     created_at: datetime
     updated_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
