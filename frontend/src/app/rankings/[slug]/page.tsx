@@ -62,14 +62,14 @@ export async function generateMetadata({
       title,
       description,
       alternates: { canonical: url },
-      robots: { index: true, follow: true },
+      robots: { index: result.total > 0, follow: true },
       openGraph: { title: `${title} | AIToolsFinder`, description, url, type: "website" },
     };
   } catch {
     return {
       title: "AI Tool Rankings",
       alternates: { canonical: url },
-      robots: { index: true, follow: true },
+      robots: { index: false, follow: true },
     };
   }
 }

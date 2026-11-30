@@ -46,8 +46,9 @@ export async function generateMetadata({
   const { slug } = await params;
   const category = await resolveCategory(slug);
   if (!category) {
-    return { title: "AI Tool Category", robots: { index: true, follow: true } };
+    return { title: "AI Tool Category", robots: { index: false, follow: true } };
   }
+  const { total } = await getHomeToolsPage({ category: slug, page: 1, pageSize: 1 });
   return {
     title: category.seo_title ?? `${category.name} AI Tools`,
     description:
@@ -55,7 +56,7 @@ export async function generateMetadata({
       category.description ??
       `Browse AI tools and SaaS products in ${category.name}.`,
     alternates: { canonical: canonicalUrl(`/categories/${encodeURIComponent(slug)}`) },
-    robots: { index: true, follow: true },
+    robots: { index: total > 0, follow: true },
   };
 }
 

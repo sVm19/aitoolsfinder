@@ -24,8 +24,11 @@ export async function generateMetadata({
       comparison.summary ??
       `Compare published features and pricing for ${comparison.tools.map((tool) => tool.name).join(" and ")}.`;
     const url = canonicalUrl(`/compare/${encodeURIComponent(slug)}`);
+    const title = /comparison$/i.test(comparison.title.trim())
+      ? comparison.title.trim()
+      : `${comparison.title.trim()} comparison`;
     return {
-      title: `${comparison.title} comparison`,
+      title,
       description,
       alternates: { canonical: url },
       robots: { index: true, follow: true },

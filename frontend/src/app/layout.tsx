@@ -42,9 +42,6 @@ export const metadata: Metadata = {
   },
   description:
     "The verified AI & SaaS intelligence directory. Discover, compare, and benchmark 1,200+ AI tools and B2B SaaS platforms. Audited pricing, capability teardowns, and free backlinks for SaaS founders.",
-  alternates: {
-    canonical: canonicalUrl("/"),
-  },
   openGraph: {
     title: "AIToolsFinder — AI Tool Intelligence Platform",
     description: "Find the best AI tool for your exact job.",

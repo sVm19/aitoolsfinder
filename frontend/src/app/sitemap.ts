@@ -192,9 +192,24 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
   }
 
+  const localTools = readLocalEnrichedTools().tools;
+  const backendTools = toolsResult.status === "fulfilled" ? toolsResult.value : [];
+  const backendCategoryIdsWithTools = new Set(
+    backendTools.map((tool) => tool.primary_category_id).filter(Boolean),
+  );
+  const localCategorySlugsWithTools = new Set(
+    localTools.map((tool) => tool.categorySlug).filter(Boolean),
+  );
+
   const seenCategorySlugs = new Set<string>();
   if (categoriesResult.status === "fulfilled" && categoriesResult.value.length) {
     for (const category of categoriesResult.value) {
+      if (
+        !backendCategoryIdsWithTools.has(category.id) &&
+        !localCategorySlugsWithTools.has(category.slug)
+      ) {
+        continue;
+      }
       seenCategorySlugs.add(category.slug);
       const modDate = lastModified(category.updated_at);
       addEntry({
@@ -213,6 +228,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
   for (const category of Object.values(CURATED_CATEGORIES)) {
     if (seenCategorySlugs.has(category.slug)) continue;
+    if (!localCategorySlugsWithTools.has(category.slug)) continue;
     addEntry({
       url: canonicalUrl(`/categories/${encodeURIComponent(category.slug)}`),
       lastModified: now,
@@ -228,8 +244,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
 
   const seenToolSlugs = new Set<string>();
-  if (toolsResult.status === "fulfilled" && toolsResult.value.length) {
-    for (const tool of toolsResult.value) {
+  if (backendTools.length) {
+    for (const tool of backendTools) {
       seenToolSlugs.add(tool.slug);
       const modDate = lastModified(tool.updated_at);
       addEntry({
@@ -246,7 +262,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       });
     }
   }
-  for (const tool of readLocalEnrichedTools().tools) {
+  for (const tool of localTools) {
     if (seenToolSlugs.has(tool.slug)) continue;
     seenToolSlugs.add(tool.slug);
     addEntry({
