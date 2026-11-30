@@ -604,7 +604,7 @@ export function HomeView({
           </section>
         </main>
 
-        <Footer />
+        <Footer showLaunchBadges />
       </SmoothScrollShell>
     </div>
   );

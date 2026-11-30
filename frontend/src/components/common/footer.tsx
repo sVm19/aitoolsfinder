@@ -5,7 +5,11 @@ import { BrandLogo } from "@/components/common/brand-logo";
 import { canonicalUrl } from "@/lib/site";
 import { NewsletterForm } from "@/components/common/newsletter-form";
 
-export function Footer() {
+interface FooterProps {
+  showLaunchBadges?: boolean;
+}
+
+export function Footer({ showLaunchBadges = false }: FooterProps) {
   const currentYear = new Date().getFullYear();
 
   const categories = [
@@ -77,6 +81,27 @@ export function Footer() {
               </p>
               <NewsletterForm />
             </div>
+
+            {showLaunchBadges && (
+              <div className="mt-5">
+                <a
+                  href="https://nicklaunches.com/products/aitoolsfinder/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex rounded-xl border border-border/60 bg-surface-2/40 p-1 transition-all duration-200 hover:border-primary/40 hover:bg-surface-2/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                >
+                  <img
+                    src="https://nicklaunches.com/badges/featured-dark.png"
+                    alt="AIToolsFinder on Nick Launches"
+                    width={244}
+                    height={56}
+                    loading="lazy"
+                    decoding="async"
+                    className="block h-[56px] w-[244px] rounded-lg"
+                  />
+                </a>
+              </div>
+            )}
           </div>
 
           {/* Popular Categories */}
