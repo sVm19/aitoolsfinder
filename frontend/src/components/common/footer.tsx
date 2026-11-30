@@ -87,7 +87,7 @@ export function Footer({ showLaunchBadges = false }: FooterProps) {
                 <a
                   href="https://nicklaunches.com/products/aitoolsfinder/"
                   target="_blank"
-                  rel="noopener noreferrer"
+                  rel="noopener"
                   className="inline-flex rounded-xl border border-border/60 bg-surface-2/40 p-1 transition-all duration-200 hover:border-primary/40 hover:bg-surface-2/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                 >
                   <img
@@ -95,7 +95,6 @@ export function Footer({ showLaunchBadges = false }: FooterProps) {
                     alt="AIToolsFinder on Nick Launches"
                     width={244}
                     height={56}
-                    loading="lazy"
                     decoding="async"
                     className="block h-[56px] w-[244px] rounded-lg"
                   />
