@@ -11,6 +11,7 @@ from fastapi.exceptions import RequestValidationError
 from slowapi.errors import RateLimitExceeded
 
 from src.core.config import settings
+from src.core.database import engine
 from src.core.logging import setup_logging, request_id_ctx
 from src.core.ratelimit import limiter
 from src.common.exceptions import AppError
@@ -40,6 +41,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     )
     yield
     logger.info(f"Shutting down {settings.APP_NAME}")
+    await engine.dispose()
 
 
 def create_application() -> FastAPI:
