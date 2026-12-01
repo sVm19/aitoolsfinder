@@ -177,7 +177,10 @@ export async function searchExploreTools(
       if (response.ok) {
         const res = (await response.json()) as PaginatedResponse<CatalogTool>;
         const isUnfiltered = !q && categories.length === 0 && !pricing && !verifiedOnly;
-        if (!isUnfiltered || res.total > Object.keys(CURATED_TOOLS).length) {
+        if (
+          res.items.length > 0 &&
+          (!isUnfiltered || res.total > Object.keys(CURATED_TOOLS).length)
+        ) {
           return res;
         }
       }

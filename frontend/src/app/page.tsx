@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { HomeView } from "@/components/home/home-view";
-import { getHomeToolsPage } from "@/lib/home-catalog";
+import { getAvailableHomeCategorySlugs, getHomeToolsPage } from "@/lib/home-catalog";
 import { canonicalUrl } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -50,6 +50,8 @@ export default async function HomePage({
     description: "AI Tool Intelligence Platform",
   };
 
+  const availableCategories = getAvailableHomeCategorySlugs();
+
   return (
     <>
       <script
@@ -71,6 +73,7 @@ export default async function HomePage({
         initialTotalPages={initialData.totalPages}
         initialCategory={category}
         initialPricing={pricing}
+        availableCategories={availableCategories}
       />
     </>
   );

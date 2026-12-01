@@ -121,6 +121,16 @@ function getDailyLocalTools(): ToolCardData[] {
   return shuffled;
 }
 
+export function getAvailableHomeCategorySlugs(): string[] {
+  const slugs = new Set<string>(["all"]);
+  for (const tool of getDailyLocalTools()) {
+    if (tool.categorySlug) {
+      slugs.add(tool.categorySlug.toLowerCase().trim());
+    }
+  }
+  return Array.from(slugs);
+}
+
 export async function getHomeToolsPage({
   page = 1,
   pageSize = 12,
@@ -168,7 +178,7 @@ export async function getHomeToolsPage({
         const isFiltered =
           normalizedCategory !== "all" || normalizedPricing !== "all";
         const hasFullCatalog = res.total > Object.keys(CURATED_TOOLS).length;
-        if (isFiltered || (res.items.length > 0 && hasFullCatalog)) {
+        if (res.items.length > 0 && (isFiltered || hasFullCatalog)) {
           const cats = Object.values(CURATED_CATEGORIES);
           const total = Math.max(0, res.total);
           const totalPages = Math.max(1, Math.ceil(total / normalizedPageSize));

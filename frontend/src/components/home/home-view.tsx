@@ -58,6 +58,7 @@ interface HomeViewProps {
   initialTotalPages: number;
   initialCategory?: string;
   initialPricing?: string;
+  availableCategories?: string[];
 }
 
 function buildQueryUrl(category: string, pricing: string, nextPage: number): string {
@@ -76,6 +77,7 @@ export function HomeView({
   initialTotalPages,
   initialCategory = "all",
   initialPricing = "all",
+  availableCategories,
 }: HomeViewProps) {
   const [tools, setTools] = useState<ToolCardData[]>(initialTools);
   const [total, setTotal] = useState(initialTotal);
@@ -428,7 +430,13 @@ export function HomeView({
           >
             <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3.5 lg:px-8">
               <div className="flex items-center gap-2 overflow-x-auto pb-1">
-                {CATEGORY_PILLS.map((pill) => {
+                {CATEGORY_PILLS.filter(
+                  (pill) =>
+                    pill.slug === "all" ||
+                    pill.slug === activeCategory ||
+                    !availableCategories ||
+                    availableCategories.includes(pill.slug)
+                ).map((pill) => {
                   const selected = activeCategory === pill.slug;
                   return (
                     <button
