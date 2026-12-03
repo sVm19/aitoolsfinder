@@ -6,14 +6,28 @@ import { PageShell } from "@/components/common/page-shell";
 import { ComparisonMatrixView } from "@/components/comparison/comparison-matrix";
 import { ErrorState } from "@/components/ui/error-state";
 import {
+  buildCuratedAlternativesResponse,
   CatalogApiError,
   getAlternativesBySlug,
   previewComparison,
   type AlternativesResponse,
   type ComparisonMatrix,
 } from "@/lib/catalog-api";
+import { findLocalEnrichedToolDetail } from "@/lib/local-catalog-server";
 import { canonicalUrl } from "@/lib/site";
 import { buildItemListJsonLd } from "@/lib/seo-schema";
+
+async function resolveAlternativesBySlug(slug: string): Promise<AlternativesResponse> {
+  try {
+    return await getAlternativesBySlug(slug);
+  } catch (error) {
+    const localTool = findLocalEnrichedToolDetail(slug);
+    if (localTool) {
+      return buildCuratedAlternativesResponse(localTool);
+    }
+    throw error;
+  }
+}
 
 export async function generateMetadata({
   params,
@@ -22,7 +36,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   try {
-    const data = await getAlternativesBySlug(slug);
+    const data = await resolveAlternativesBySlug(slug);
     const title = `Alternatives to ${data.tool.name}`;
     const description =
       data.tool.tagline ??
@@ -52,7 +66,7 @@ export default async function AlternativesPage({
   const { slug } = await params;
   let data: AlternativesResponse;
   try {
-    data = await getAlternativesBySlug(slug);
+    data = await resolveAlternativesBySlug(slug);
   } catch (error) {
     if (error instanceof CatalogApiError && error.status === 404) notFound();
     return (

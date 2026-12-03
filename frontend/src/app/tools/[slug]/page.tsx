@@ -9,6 +9,7 @@ import { ToolSaveButton } from "@/components/tool/tool-save-button";
 import { FounderBadgeCard } from "@/components/tool/founder-badge-card";
 import { ToolLogo } from "@/components/tool/tool-logo";
 import { CatalogApiError, getToolBySlug, type CatalogPricingPlan, type CatalogToolDetail } from "@/lib/catalog-api";
+import { findLocalEnrichedToolDetail } from "@/lib/local-catalog-server";
 import { canonicalUrl } from "@/lib/site";
 import { buildSoftwareApplicationJsonLd } from "@/lib/seo-schema";
 
@@ -93,6 +94,16 @@ function ProfileSection({
   );
 }
 
+async function resolveToolBySlug(slug: string): Promise<CatalogToolDetail> {
+  try {
+    return await getToolBySlug(slug);
+  } catch (error) {
+    const localTool = findLocalEnrichedToolDetail(slug);
+    if (localTool) return localTool;
+    throw error;
+  }
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -100,7 +111,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   try {
-    const tool = await getToolBySlug(slug);
+    const tool = await resolveToolBySlug(slug);
     const title = `${tool.name} — AI Tool Profile`;
     const description =
       tool.tagline ||
@@ -141,7 +152,7 @@ export default async function ToolPage({
   const { slug } = await params;
   let tool: CatalogToolDetail;
   try {
-    tool = await getToolBySlug(slug);
+    tool = await resolveToolBySlug(slug);
   } catch (error) {
     if (error instanceof CatalogApiError && error.status === 404) notFound();
     return (

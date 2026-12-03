@@ -62,7 +62,7 @@ export async function generateMetadata({
       title,
       description,
       alternates: { canonical: url },
-      robots: { index: result.total > 0, follow: true },
+      robots: { index: true, follow: true },
       openGraph: { title: `${title} | AIToolsFinder`, description, url, type: "website" },
     };
   } catch {

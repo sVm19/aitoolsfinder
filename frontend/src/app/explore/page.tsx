@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { permanentRedirect } from "next/navigation";
 import { canonicalUrl } from "@/lib/site";
 import { ExploreView, type ExploreFilters } from "./view";
 import {
@@ -22,12 +23,21 @@ function scalar(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }
 
-export const metadata: Metadata = {
-  title: "Explore AI Tools",
-  description: "Search and filter published AI tools by category, pricing, and verification.",
-  alternates: { canonical: canonicalUrl("/explore") },
-  robots: { index: true, follow: true },
-};
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>;
+}): Promise<Metadata> {
+  const raw = await searchParams;
+  const q = (scalar(raw.q) ?? "").trim();
+  const hasSearchQuery = q.length > 0;
+  return {
+    title: "Explore AI Tools",
+    description: "Search and filter published AI tools by category, pricing, and verification.",
+    alternates: { canonical: canonicalUrl("/explore") },
+    robots: { index: !hasSearchQuery, follow: true },
+  };
+}
 
 export default async function ExplorePage({
   searchParams,
@@ -36,6 +46,9 @@ export default async function ExplorePage({
 }) {
   const raw = await searchParams;
   const q = scalar(raw.q) ?? "";
+  if (q.trim() === "{search_term_string}") {
+    permanentRedirect("/explore");
+  }
   const requestedSort = scalar(raw.sort) ?? "newest";
   const filters: ExploreFilters = {
     q,

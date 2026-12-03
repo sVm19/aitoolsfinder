@@ -539,7 +539,7 @@ export const ALL_CATEGORIES: CategoryItem[] = [
     group: "dev",
     toolCount: 22,
     popularTools: [
-      { name: "Expo AI", slug: "expo-ai" },
+      { name: "Expo", slug: "expo" },
       { name: "Capacitor", slug: "capacitor" },
     ],
   },

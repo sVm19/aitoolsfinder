@@ -230,10 +230,19 @@ export async function getExploreTools(
     return await getApiJson(`/tools?${params.toString()}`);
   } catch {
     const categorySlug = params.get("category");
+    const tagSlug = params.get("tags")?.toLowerCase().trim();
     const query = (params.get("q") || "").toLowerCase().trim();
     const pricing = params.get("pricing_model");
 
-    let items: CatalogTool[] = Object.values(CURATED_TOOLS).map((t) => ({
+    let entries = Object.values(CURATED_TOOLS);
+
+    if (tagSlug) {
+      entries = entries.filter((t) =>
+        t.tags.some((tag) => tag.slug.toLowerCase().trim() === tagSlug),
+      );
+    }
+
+    let items: CatalogTool[] = entries.map((t) => ({
       id: t.id,
       name: t.name,
       slug: t.slug,
@@ -259,7 +268,7 @@ export async function getExploreTools(
         (t) =>
           t.name.toLowerCase().includes(query) ||
           (t.tagline && t.tagline.toLowerCase().includes(query)) ||
-          (t.description && t.description.toLowerCase().includes(query))
+          (t.description && t.description.toLowerCase().includes(query)),
       );
     }
 
@@ -313,8 +322,30 @@ export async function getCategoryBySlug(slug: string): Promise<CatalogCategory> 
   }
 }
 
+function getCuratedTags(): CatalogTag[] {
+  const bySlug = new Map<string, CatalogTag>();
+  for (const tool of Object.values(CURATED_TOOLS)) {
+    for (const tag of tool.tags) {
+      const normalized = tag.slug.toLowerCase().trim();
+      if (!bySlug.has(normalized)) {
+        bySlug.set(normalized, tag);
+      }
+    }
+  }
+  return Array.from(bySlug.values());
+}
+
 export async function getTagBySlug(slug: string): Promise<CatalogTag> {
-  return getApiJson(`/tags/${encodeURIComponent(slug)}`);
+  try {
+    return await getApiJson(`/tags/${encodeURIComponent(slug)}`);
+  } catch (err) {
+    const normalized = slug.toLowerCase().trim();
+    const match = getCuratedTags().find((t) => t.slug.toLowerCase().trim() === normalized);
+    if (match) {
+      return match;
+    }
+    throw err;
+  }
 }
 
 export async function getToolBySlug(slug: string): Promise<CatalogToolDetail> {
@@ -338,44 +369,64 @@ export async function getComparisonBySlug(slug: string): Promise<ComparisonMatri
   }
 }
 
+export function buildCuratedAlternativesResponse(
+  current: CatalogToolDetail,
+): AlternativesResponse {
+  const others = Object.values(CURATED_TOOLS).filter((t) => t.slug !== current.slug);
+  const currentCatSlug = current.primary_category?.slug;
+  const currentTagSlugs = new Set(current.tags.map((tag) => tag.slug));
+
+  const scored = others
+    .map((candidate) => {
+      const sameCategory =
+        Boolean(currentCatSlug) && candidate.primary_category?.slug === currentCatSlug;
+      const sharedTags = candidate.tags.filter((tag) => currentTagSlugs.has(tag.slug)).length;
+      return {
+        candidate,
+        sameCategory,
+        sharedTags,
+        score: (sameCategory ? 10 : 0) + sharedTags * 3,
+      };
+    })
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 4);
+
+  const toSummary = (t: CatalogToolDetail): ComparisonToolSummary => ({
+    id: t.id,
+    name: t.name,
+    slug: t.slug,
+    tagline: t.tagline,
+    website_url: t.website_url,
+    pricing_model: t.pricing_model,
+    platform_status: "active",
+    is_verified: t.is_verified,
+    is_sponsored: t.is_sponsored,
+    primary_category: t.primary_category,
+  });
+
+  return {
+    tool: toSummary(current),
+    alternatives: scored.map(({ candidate, sameCategory, sharedTags }) => ({
+      tool: toSummary(candidate),
+      rationale: candidate.tagline
+        ? `${candidate.name} (${candidate.pricing_model.replace("_", " ")}) — ${candidate.tagline}`
+        : `Alternative in ${candidate.primary_category?.name ?? "AI Tools"}.`,
+      source: sameCategory || sharedTags > 0 ? "related" : "curated",
+      shared_categories: sameCategory ? 1 : 0,
+      shared_tags: sharedTags,
+    })),
+  };
+}
+
 export async function getAlternativesBySlug(slug: string): Promise<AlternativesResponse> {
   try {
     return await getApiJson(`/tools/${encodeURIComponent(slug)}/alternatives`);
-  } catch {
-    const current = CURATED_TOOLS[slug.toLowerCase().trim()] || CURATED_TOOLS["cursor"];
-    const all = Object.values(CURATED_TOOLS).filter((t) => t.slug !== current.slug);
-    return {
-      tool: {
-        id: current.id,
-        name: current.name,
-        slug: current.slug,
-        tagline: current.tagline,
-        website_url: current.website_url,
-        pricing_model: current.pricing_model,
-        platform_status: "active",
-        is_verified: current.is_verified,
-        is_sponsored: current.is_sponsored,
-        primary_category: current.primary_category,
-      },
-      alternatives: all.slice(0, 3).map((t) => ({
-        tool: {
-          id: t.id,
-          name: t.name,
-          slug: t.slug,
-          tagline: t.tagline,
-          website_url: t.website_url,
-          pricing_model: t.pricing_model,
-          platform_status: "active",
-          is_verified: t.is_verified,
-          is_sponsored: t.is_sponsored,
-          primary_category: t.primary_category,
-        },
-        rationale: "Popular alternative in the same category.",
-        source: "curated",
-        shared_categories: 1,
-        shared_tags: 1,
-      })),
-    };
+  } catch (err) {
+    const current = CURATED_TOOLS[slug.toLowerCase().trim()];
+    if (current) {
+      return buildCuratedAlternativesResponse(current);
+    }
+    throw err;
   }
 }
 
@@ -454,10 +505,14 @@ export async function previewComparison(toolSlugs: string[]): Promise<Comparison
 }
 
 export async function getActiveTags(): Promise<CatalogTag[]> {
-  const response = await getApiJson<PaginatedResponse<CatalogTag>>(
-    "/tags?page=1&page_size=200",
-  );
-  return response.items;
+  try {
+    const response = await getApiJson<PaginatedResponse<CatalogTag>>(
+      "/tags?page=1&page_size=200",
+    );
+    return response.items;
+  } catch {
+    return getCuratedTags();
+  }
 }
 
 export interface AIRecommendationRequest {

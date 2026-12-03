@@ -9,8 +9,10 @@ import {
   getExploreTools,
   getTagBySlug,
   type CatalogTag,
-  type CatalogCategory,
+  type CatalogTool,
+  type PaginatedResponse,
 } from "@/lib/catalog-api";
+import { findLocalEnrichedTag, findLocalEnrichedToolsByTag } from "@/lib/local-catalog-server";
 import { canonicalUrl } from "@/lib/site";
 
 type SearchParams = Record<string, string | string[] | undefined>;
@@ -20,6 +22,43 @@ function getPage(value: string | string[] | undefined): number {
   return Number.isSafeInteger(page) && page > 0 ? page : 1;
 }
 
+async function resolveTagBySlug(slug: string): Promise<CatalogTag> {
+  try {
+    return await getTagBySlug(slug);
+  } catch (error) {
+    const localTag = findLocalEnrichedTag(slug);
+    if (localTag) return localTag;
+    throw error;
+  }
+}
+
+async function resolveToolsForTag(slug: string, page: number): Promise<PaginatedResponse<CatalogTool>> {
+  const pageSize = 24;
+  try {
+    const res = await getExploreTools(
+      new URLSearchParams({ tags: slug, page: String(page), page_size: String(pageSize) }),
+    );
+    if (res.items.length > 0 || page > 1) {
+      return res;
+    }
+  } catch {
+    // Fall through to local enriched catalog
+  }
+
+  const localTools = findLocalEnrichedToolsByTag(slug);
+  const total = localTools.length;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const safePage = Math.min(Math.max(1, page), totalPages);
+  const start = (safePage - 1) * pageSize;
+  return {
+    items: localTools.slice(start, start + pageSize),
+    page: safePage,
+    page_size: pageSize,
+    total,
+    total_pages: totalPages,
+  };
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -27,10 +66,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   try {
-    const [tag, tools] = await Promise.all([
-      getTagBySlug(slug),
-      getExploreTools(new URLSearchParams({ tags: slug, page_size: "1" })),
-    ]);
+    const tag = await resolveTagBySlug(slug);
     return {
       title: `${tag.name} AI Tools`,
       description: `Browse published AI tools tagged ${tag.name} and compare their available product details.`,
@@ -58,7 +94,7 @@ export default async function TagPage({
   const [{ slug }, rawSearch] = await Promise.all([params, searchParams]);
   let tag: CatalogTag;
   try {
-    tag = await getTagBySlug(slug);
+    tag = await resolveTagBySlug(slug);
   } catch (error) {
     if (error instanceof CatalogApiError && error.status === 404) notFound();
     return (
@@ -71,7 +107,7 @@ export default async function TagPage({
 
   const page = getPage(rawSearch.page);
   const [toolsResult, categoriesResult] = await Promise.allSettled([
-    getExploreTools(new URLSearchParams({ tags: slug, page: String(page), page_size: "24" })),
+    resolveToolsForTag(slug, page),
     getActiveCategories(),
   ]);
 
